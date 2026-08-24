@@ -2,6 +2,9 @@ import requests
 import json
 import re
 
+class ExpressionNotFoundError(Exception):
+    pass
+
 def eradicateHTML(s: str):
     r = r"<[^>]*>" # Regular expression to cut off all HTML elements
     return re.sub(r, '', s)
@@ -51,7 +54,9 @@ def getMeanings(query: str, shouldSearchVlive: bool = True, lang: str = "en") ->
 def getDetailedMeanings(query: str, shouldSearchVlive: bool = True, lang: str = "en") -> list[tuple[list[tuple[str, str]], str, str]]:
     """Returns meanings in a structured format: list[tuple[list[tuple[meaning: str, example: str (might be the empty string)]], part of speech: str, part of speech (translated): str]]"""
     result: dict = search(query, shouldSearchVlive, lang)
-    return [([(eradicateHTML(x["value"]), eradicateHTML(x["exampleOri"] + (": " + x["exampleTrans"] if x["exampleTrans"] is not None and len(x["exampleTrans"]) > 0 else "") if x["exampleOri"] is not None else "")) for x in y["means"]], y["partOfSpeech"], y["partOfSpeech2"]) for y in result["searchResultMap"]["searchResultListMap"]["WORD"]["items"][0]["meansCollector"]]
+    if len(result["searchResultMap"]["searchResultListMap"]["WORD"]["items"]) == 0:
+        raise ExpressionNotFoundError("Expression not found")
+    return [([(eradicateHTML(x["value"]), eradicateHTML(x["exampleOri"] + ("\n" + x["exampleTrans"] if x["exampleTrans"] is not None and len(x["exampleTrans"]) > 0 else "") if x["exampleOri"] is not None else "")) for x in y["means"]], y["partOfSpeech"], y["partOfSpeech2"]) for y in result["searchResultMap"]["searchResultListMap"]["WORD"]["items"][0]["meansCollector"]]
 
 
 if __name__ == "__main__":
